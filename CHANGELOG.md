@@ -11,6 +11,15 @@ Add entries under `[Unreleased]` as changes land.
 Before tagging a release, move the `[Unreleased]` entries under a new `[X.Y.Z] - YYYY-MM-DD` heading,
 and bump the version in `hlx-runtime/haxelib.json` to match the tag — the release workflow checks this and fails otherwise.
 
+## [Unreleased]
+
+## [0.0.14] - 2026-11-30
+
+Fix live-module recovery on the 2026-11-30 PTR build, which ships bytecode v7 with a newer `hl_code` layout.
+
+- `hl_compat` (`hlx-boot`): the v7 `hl_code` mirror now matches the current upstream layout, which added `raw_data`/`raw_size` and `bytes_size`. The old offsets made `entrypoint` resolve to `nglobals`, so `module_recover()` rejected every candidate and name-based reflection was unavailable
+- `FindPrimaryModule` now reports how many scan matches resolved the entrypoint identity versus how many failed `hl_compat`'s layout cross-check, distinguishing a stale module prefix from a stale `hl_code` layout in `hlx.log`
+
 ## [0.0.13] - 2026-11-20
 
 Add an ABI compatibility layer so a single `hlx-boot` build supports HashLink bytecode v6 (old & new) and v7, and add timestamps to mod `trace()`/`Sys.print` output.

@@ -1,6 +1,5 @@
 name: Publish hlx-core
 
-# Called as the last job of release.yml - not independently triggered.
 on:
   workflow_call:
     inputs:
@@ -10,6 +9,12 @@ on:
     secrets:
       NEXUS_CONFIG:
         required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Released version to publish (e.g. 0.0.14)"
+        required: true
+        type: string
 
 jobs:
   publish-nexus:
@@ -22,10 +27,9 @@ jobs:
 
       # Secret NEXUS_CONFIG is a single JSON blob:
       # { "nexus_api_key": "...", "hlx-core": { "nexus_domain": "...", "nexus_mod_id": 0, "nexus_file_group_id": "..." } }
-      - name: Read Nexus config + release notes
+      - name: Read Nexus config
         id: nexus
         env:
-          GH_TOKEN: ${{ github.token }}
           NEXUS_CONFIG: ${{ secrets.NEXUS_CONFIG }}
         run: |
           API_KEY=$(jq -r '.nexus_api_key' <<< "$NEXUS_CONFIG")
@@ -34,11 +38,6 @@ jobs:
           echo "domain=$(jq -r '."hlx-core".nexus_domain' <<< "$NEXUS_CONFIG")" >> "$GITHUB_OUTPUT"
           echo "mod_id=$(jq -r '."hlx-core".nexus_mod_id' <<< "$NEXUS_CONFIG")" >> "$GITHUB_OUTPUT"
           echo "file_id=$(jq -r '."hlx-core".nexus_file_group_id' <<< "$NEXUS_CONFIG")" >> "$GITHUB_OUTPUT"
-          {
-            echo "description<<EOF"
-            gh release view "${{ inputs.version }}" --json body -q .body --repo ${{ github.repository }}
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
 
       - name: Upload to Nexus Mods
         uses: Nexus-Mods/upload-action@v1.0.0-beta.9
@@ -48,7 +47,7 @@ jobs:
           filename: dist/hlx-core-${{ inputs.version }}.zip
           version: ${{ inputs.version }}
           display_name: hlx-core
-          description: ${{ steps.nexus.outputs.description }}
+          description: hlx-core ${{ inputs.version }}
           category: main
           archive_existing_version: true
           update_mod_version: true

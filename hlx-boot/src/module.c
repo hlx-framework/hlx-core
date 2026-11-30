@@ -17,6 +17,8 @@ static void *FindPrimaryModule(const void *targetFun, void ***outFunctionsPtrs, 
     int regionsScanned = 0;
     unsigned long candidatesChecked = 0;
     int matchesFound = 0;
+    int entrypointMatches = 0;
+    int compatRejects = 0;
     void *foundCode = NULL;
     DWORD startTick = GetTickCount();
 
@@ -104,8 +106,11 @@ static void *FindPrimaryModule(const void *targetFun, void ***outFunctionsPtrs, 
                     }
                 }
 
+                if (readOk) entrypointMatches++;
+
                 if (candCode && fps && readOk && !foundCode) {
                     if (!hl_compat_detect_live(candCode, reflection_get_bytecode_version())) {
+                        compatRejects++;
                         hlx_log(HLX_LOG_DEBUG, "[hlx-boot] FindPrimaryModule: candidate #%d at %p rejected by hl_compat - continuing scan", matchesFound, (void *)cand);
                         continue;
                     }
@@ -124,6 +129,11 @@ static void *FindPrimaryModule(const void *targetFun, void ***outFunctionsPtrs, 
     }
 
     hlx_log(HLX_LOG_INFO, "[hlx-boot] FindPrimaryModule: done in %lums - %d regions, %lu candidates checked, %d match(es)", (unsigned long)(GetTickCount() - startTick), regionsScanned, candidatesChecked, matchesFound);
+    if (!foundCode && matchesFound > 0) {
+        hlx_log(HLX_LOG_ERROR, "[hlx-boot] FindPrimaryModule: %d jit_code/codesize match(es) but none validated - "
+                "%d resolved the functions_ptrs[entrypoint]==target identity, %d were rejected by hl_compat's "
+                "layout cross-check", matchesFound, entrypointMatches, compatRejects);
+    }
     return foundCode;
 }
 

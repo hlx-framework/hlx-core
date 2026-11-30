@@ -3,18 +3,9 @@
 
 #include <stdbool.h>
 
-/* HashLink structure layouts: bytecode v7, as defined by hashlink fd8c227a + 9f47d259
- * (both 2026-11-18, the tree hlx-framework's reference checkout sits on).
- *
- * Three deltas relative to the v6 layouts, all of which shift offsets this DLL reads:
- *   - fd8c227a inserts `int file_size; unsigned char build_id[16];` right after `version`
- *     (+20 bytes on everything below it);
- *   - 9f47d259 inserts `int *types_vslots;` between `types` and `globals` (+8 on
- *     globals/natives/functions/lnames/constants);
- *   - fd8c227a appends `int *lnames;` after `functions`, and appends `const uchar **pnames`
- *     to hl_enum_construct (existing construct fields keep their offsets).
- * The struct above is what a libhl built from that tree lays out for ANY bytecode file it
- * reads - fd8c227a only fills file_size/build_id from the stream when version >= 7. */
+/* HashLink structure layouts: bytecode v7, mirroring hashlink d29f1b68 + 32b48a29. Field
+ * order must track upstream exactly - every live hl_code read is an offset into this struct.
+ * raw_data/raw_size/bytes_size are in-memory only; the bytecode stream never carries them. */
 
 typedef struct hlx_v7_hl_type hlx_v7_hl_type_t;
 typedef struct hlx_v7_hl_type_obj hlx_v7_hl_type_obj_t;
@@ -96,10 +87,13 @@ typedef struct {
     int version;
     int file_size;
     unsigned char build_id[16];
+    unsigned char *raw_data;
+    int raw_size;
     int nints;
     int nfloats;
     int nstrings;
     int nbytes;
+    int bytes_size;
     int ntypes;
     int nglobals;
     int nnatives;
