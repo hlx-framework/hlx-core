@@ -897,6 +897,8 @@ void *construct_enum_by_name(const void *resolvedType, const unsigned short *cto
     int nparams = 0;
     void **paramTypes = NULL;
     int *offsets = NULL;
+    /* Elements are wider in v7 (trailing pnames): index by ABI stride, not sizeof the mirror. */
+    size_t constructStride = hl_compat_enum_construct_stride(module_get_code());
     bool ok = false;
     __try {
         const hlx_type_mirror_t *t = (const hlx_type_mirror_t *)resolvedType;
@@ -904,13 +906,15 @@ void *construct_enum_by_name(const void *resolvedType, const unsigned short *cto
         if (t->kind == HENUM_KIND) {
             hlx_type_enum_mirror_t *en = (hlx_type_enum_mirror_t *)t->objPtr;
             if (en && en->constructs) {
-                hlx_enum_construct_mirror_t *constructs = (hlx_enum_construct_mirror_t *)en->constructs;
+                char *constructs = (char *)en->constructs;
                 for (int i = 0; i < en->nconstructs; i++) {
-                    if (constructs[i].name && g_ucmp(constructs[i].name, ctorName) == 0) {
+                    hlx_enum_construct_mirror_t *construct =
+                        (hlx_enum_construct_mirror_t *)(constructs + (size_t)i * constructStride);
+                    if (construct->name && g_ucmp(construct->name, ctorName) == 0) {
                         constructIndex = i;
-                        nparams = constructs[i].nparams;
-                        paramTypes = constructs[i].params;
-                        offsets = constructs[i].offsets;
+                        nparams = construct->nparams;
+                        paramTypes = construct->params;
+                        offsets = construct->offsets;
                         break;
                     }
                 }

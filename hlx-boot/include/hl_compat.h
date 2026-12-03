@@ -2,6 +2,7 @@
 #define HLX_COMPAT_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 /* The one place in hlx-boot that knows HashLink's ABI-sensitive structure layouts.
  *
@@ -85,6 +86,11 @@ void *hl_compat_get_global(const void *code, int index);
 void *hl_compat_function_at(const void *code, int index);
 bool hl_compat_function_type(const void *code, int index, void **outType);
 
+/* Size in bytes of one hl_enum_construct element in `code`'s ABI - v7 appends `pnames`, so a
+ * v7 constructs array is wider than hlx_enum_construct_mirror_t. Pass the live hl_code; NULL
+ * falls back to the hlboot.dat header version. */
+size_t hl_compat_enum_construct_stride(const void *code);
+
 /* Reads entrypoint under every supported hl_code layout - the variant of a candidate found
  * by module_recover()'s scan is not known until after that scan has already had to locate
  * the entrypoint function. Returns how many candidate values were written. */
@@ -131,9 +137,9 @@ typedef struct {
     void **global_value;
 } hlx_type_enum_mirror_t;
 
-/* Mirrors hl_enum_construct (hashlink/src/hl.h) in full - construct_enum_by_name below needs
- * every field (nparams/params/offsets), not just name, to allocate+fill a value generically.
- * Bytecode v7 appends pnames after offsets, so these offsets hold for all three variants. */
+/* Mirrors hl_enum_construct (hashlink/src/hl.h) up to `offsets` - construct_enum_by_name
+ * needs every field here to allocate+fill a value generically. Bytecode v7 appends pnames
+ * after offsets, so these offsets hold for all variants but the element size does not. */
 typedef struct {
     const unsigned short *name;
     int nparams;
@@ -142,6 +148,13 @@ typedef struct {
     bool hasptr;
     int *offsets;
 } hlx_enum_construct_mirror_t;
+
+/* Bytecode v7's hl_enum_construct: the prefix above plus a trailing pnames pointer. Only its
+ * size is used - as the element stride for a v7 constructs array. */
+typedef struct {
+    hlx_enum_construct_mirror_t base;
+    void *pnames;
+} hlx_enum_construct_v7_mirror_t;
 
 typedef struct {
     void *t;

@@ -44,6 +44,9 @@ _Static_assert(sizeof(hlx_v6old_hl_enum_construct_t) == sizeof(hlx_enum_construc
 _Static_assert(offsetof(hlx_v6old_hl_enum_construct_t, offsets) == offsetof(hlx_enum_construct_mirror_t, offsets), "hl_enum_construct.offsets offset");
 _Static_assert(offsetof(hlx_v7_hl_enum_construct_t, offsets) == offsetof(hlx_enum_construct_mirror_t, offsets), "v7 only appends pnames after offsets");
 _Static_assert(sizeof(hlx_v7_hl_enum_construct_t) == sizeof(hlx_enum_construct_mirror_t) + sizeof(void *), "v7 hl_enum_construct must be exactly pnames larger");
+_Static_assert(sizeof(hlx_enum_construct_v7_mirror_t) == sizeof(hlx_v7_hl_enum_construct_t), "v7 mirror must match upstream hl_enum_construct");
+_Static_assert(offsetof(hlx_enum_construct_v7_mirror_t, pnames) == offsetof(hlx_v7_hl_enum_construct_t, pnames), "v7 hl_enum_construct.pnames offset");
+_Static_assert(sizeof(hl_enum_construct) == sizeof(hlx_v7_hl_enum_construct_t), "vendored reader always allocates v7-shaped hl_enum_construct arrays");
 
 typedef struct {
     int index;
@@ -445,6 +448,22 @@ bool hl_compat_function_type(const void *code, int index, void **outType)
     }
     if (!ok) Faulted("hl_compat_function_type", c);
     return ok;
+}
+
+size_t hl_compat_enum_construct_stride(const void *code)
+{
+    const hl_compat_ctx_t *c = CtxFor(code);
+    if (c) {
+        /* File-parse arrays come from the vendored reader, which is always v7-shaped. */
+        if (c->src == HLX_SRC_FILE_PARSE || c->variant == HLX_VARIANT_V7)
+            return sizeof(hlx_enum_construct_v7_mirror_t);
+        return sizeof(hlx_enum_construct_mirror_t);
+    }
+    /* No attached context: the build that wrote hlboot.dat defines the live ABI. */
+    if (LoadBootHeader() && g_hdrLen >= 4 && g_hdr[0] == 'H' && g_hdr[1] == 'L' && g_hdr[2] == 'B' &&
+        g_hdr[3] >= 7)
+        return sizeof(hlx_enum_construct_v7_mirror_t);
+    return sizeof(hlx_enum_construct_mirror_t);
 }
 
 int hl_compat_entrypoint_candidates(const void *code, int *outValues, int maxValues)

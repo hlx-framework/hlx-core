@@ -13,6 +13,12 @@ and bump the version in `hlx-runtime/haxelib.json` to match the tag — the rele
 
 ## [Unreleased]
 
+## [0.0.15] - 2026-12-04
+
+Fix `HlxRuntime.constructEnum` on bytecode v7 games, where only an enum's first declared constructor could be resolved.
+
+- `hl_compat` (`hlx-boot`): `hl_type_enum.constructs` is an array of `hl_enum_construct`, and bytecode v7 appends a `pnames` pointer to each element. `construct_enum_by_name` indexed it with the v6 element size, so only construct 0 read correctly; it now walks the live array with the module's real ABI stride via `hl_compat_enum_construct_stride()`
+
 ## [0.0.14] - 2026-11-30
 
 Fix live-module recovery on the 2026-11-30 PTR build, which ships bytecode v7 with a newer `hl_code` layout.
